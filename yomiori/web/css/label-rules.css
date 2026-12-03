@@ -1,0 +1,15 @@
+/* 自动加标签的规则（label-rules.js） */
+.rules-dialog { width: min(720px, calc(100% - 24px)); }
+.rules-dialog > .hint { margin: 6px 0 14px; }
+.rules-dialog footer { margin-top: 16px; gap: 8px; }
+.rules-dialog footer .grow { flex: 1; }
+.rules-list .rule { border: 1px solid var(--rule); border-radius: 10px; padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+.rules-list .rule.off { opacity: .6; }
+.rule-head { display: flex; align-items: center; gap: 8px; }
+.rule-head .input { flex: 1; min-width: 0; font-weight: 600; }
+.rule-match, .rule-labels { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.rule-labels .input { flex: 1; min-width: 0; }
+.rule-cond { display: grid; grid-template-columns: 130px 110px 1fr auto; gap: 6px; align-items: center; }
+.rule-cond .input, .rule-match .input { min-width: 0; height: 32px; box-sizing: border-box; }
+.rules-list .rule > .btn.sm { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 560px) { .rule-cond { grid-template-columns: 1fr 1fr; } .rule-cond > :nth-child(3) { grid-column: 1 / 2; } }
