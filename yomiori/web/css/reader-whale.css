@@ -1,0 +1,187 @@
+/* WhalePaper 式阅读工作区：右侧工具栏、框选问 AI、PDF 文字选区工具条、对话快捷卡片。
+   视觉沿用 theme-yomiori.css 的变量。 */
+:root { --rail-w: 0px; }
+
+/* ---------- 右侧工具栏 ---------- */
+#toolRail { display: none; }
+@media screen and (min-width: 761px) {
+  body.has-rail { --rail-w: 60px; padding-right: var(--rail-w); }
+  #toolRail {
+    position: fixed; top: var(--bar-h); right: 0; bottom: 0; width: var(--rail-w); z-index: 45;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0;
+    background: var(--sidebar, var(--surface)); border-left: 1px solid var(--rule); overflow-y: auto; scrollbar-width: none;
+  }
+  #toolRail button {
+    width: 50px; padding: 7px 0 5px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--ink-3); font: 500 10.5px/1.15 var(--ui); letter-spacing: .01em; position: relative;
+  }
+  #toolRail button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #toolRail button:hover { background: var(--btn); color: var(--ink); }
+  #toolRail button[aria-pressed="true"] { background: var(--accent-soft-2); color: var(--accent); }
+  #toolRail button[aria-pressed="true"]::before { content: ""; position: absolute; right: -5px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px 0 0 3px; background: var(--accent); }
+  #toolRail .rail-gap { display: block; width: 28px; height: 1px; margin: 6px 0; background: var(--rule-2); }
+
+  /* 侧栏、拖动把手让出工具栏的位置 */
+  body.has-rail #readerDock { right: var(--rail-w); }
+  body.has-rail.dock-left #readerDock { right: auto; }
+  body.has-rail .side-panel { right: var(--rail-w); }
+  body.has-rail.side-open:not(.dock-left) .panel-grip { right: min(calc(100% - 6px), calc(var(--side-w) + var(--rail-w) - 3px)); }
+  body.has-rail #progress { right: var(--rail-w); }
+}
+@media screen and (min-width: 1180px) {
+  body.has-rail.side-open #stage {
+    width: min(calc(var(--measure) + 2 * var(--gutter)), calc(100vw - var(--rail-w) - var(--reader-reserved) - 24px));
+    margin-left: max(12px, calc((100vw - var(--rail-w) - var(--reader-reserved) - var(--measure) - 2 * var(--gutter)) / 2));
+  }
+  body.has-rail.side-open.dock-left #stage { margin-left: auto; margin-right: max(12px, calc((100vw - var(--rail-w) - var(--reader-reserved) - var(--measure) - 2 * var(--gutter)) / 2)); }
+}
+@media screen and (min-width: 761px) and (max-width: 1179px) {
+  body.has-rail.side-open #stage { width: calc(100vw - var(--rail-w) - var(--reader-reserved) - 24px); }
+}
+@media print { #toolRail, #snipbar, #pdfselbar { display: none !important; } body.has-rail { padding-right: 0; } }
+
+/* ---------- 阅读页细节 ---------- */
+.bar-title { font-family: var(--ui); font-weight: 550; }
+#readerDock { background: var(--surface); }
+.dock-head { background: var(--sidebar, var(--surface-2)); }
+.dock-tab-item { border-radius: 8px; }
+.dock-tab-item.active { box-shadow: 0 0 0 1px var(--rule-2) inset; }
+.pv-head { gap: 6px; }
+.pv-scroll { background: var(--surface-2); }
+.pv-page { box-shadow: 0 0 0 1px var(--rule), 0 6px 20px rgba(15, 23, 42, .08); border-radius: 4px; }
+#selbar, #blockbar { border-radius: 12px; }
+
+/* ---------- 框选 ---------- */
+.pv-snip-btn { gap: 5px; color: var(--accent); background: var(--accent-soft); }
+.pv-snip-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pv-snip-btn:hover { background: var(--accent-soft-2); color: var(--accent); }
+.pv-snip-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+body.pv-snipping #pageview .pv-page { cursor: crosshair; }
+body.pv-snipping #pageview .pdf-text-layer { pointer-events: none; }
+body.pv-snipping #pageview .pv-scroll { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pv-snip-box, .pv-snip-hint { position: absolute; z-index: 6; pointer-events: none; border-radius: 4px; }
+.pv-snip-box { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 0 9999px rgba(6, 11, 22, .18); }
+.pv-snip-hint { border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.pv-snip-hint::after { content: attr(data-label); position: absolute; left: -1px; top: -22px; padding: 2px 7px; border-radius: 6px; background: var(--accent); color: #fff; font: 500 11px/1.4 var(--ui); white-space: nowrap; }
+
+#snipbar, #pdfselbar { display: flex; align-items: center; gap: 2px; padding: 4px; z-index: 120; }
+#snipbar button, #pdfselbar button {
+  height: 30px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px;
+  font: 500 13px/1 var(--ui); color: var(--ink-2); white-space: nowrap;
+}
+#snipbar button svg, #pdfselbar button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#snipbar button:hover, #pdfselbar button:hover { background: var(--btn); color: var(--ink); }
+#snipbar button.primary, #pdfselbar button.primary { background: var(--accent); color: #fff; }
+#snipbar button.primary:hover, #pdfselbar button.primary:hover { background: var(--accent-strong, var(--accent)); }
+#snipbar button.x { width: 30px; padding: 0; justify-content: center; font-size: 17px; color: var(--ink-3); }
+#snipbar button:disabled { opacity: .5; }
+
+/* ---------- 对话面板：快捷卡片、框选提示 ---------- */
+.ch-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0 6px; text-align: left; }
+.ch-quick button {
+  display: flex; flex-direction: column; gap: 3px; padding: 11px 12px; border-radius: 12px;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--rule-2); color: var(--ink); transition: box-shadow .15s, transform .15s;
+}
+.ch-quick button b { font: 600 13.5px/1.3 var(--ui); }
+.ch-quick button small { font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.ch-quick button:hover { box-shadow: 0 0 0 1.5px var(--accent), 0 6px 16px rgba(15, 23, 42, .08); transform: translateY(-1px); }
+.ch-snip-tip { margin: 14px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+.ch-snip-tip button { color: var(--accent); font-weight: 600; }
+.ch-snip-tip button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 译文段落 ↔ 原页框的对照标记：琥珀色换成主色（选中 = 蓝色竖条 + 浅底，和文献库选中行一致） */
+.pv-region { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+body.pv-open .blk.pv-pair { background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 5%, transparent); }
+body.pv-open .blk.pv-pair::before { background: var(--accent); }
+
+/* 界面字号（Aa → 界面）：缩放界面外壳，不动正文；缩放子元素，固定定位的容器本身尺寸不变 */
+:root { --ui-zoom: 1; }
+.topbar > *, #toolRail > *, #readerDock .dock-group, #drawer > *, #settings > *,
+#selbar > *, #blockbar > *, #snipbar > *, #pdfselbar > *, #popover > *, #toast > * { zoom: var(--ui-zoom); }
+#toast { font-size: calc(13px * var(--ui-zoom)); }
+
+/* ---------- 直接读 PDF：原版 PDF 是正文 ---------- */
+:root { --pdf-zoom: 1; }
+.pdf-tools { display: none; }
+body.pdf-main .pdf-tools { display: flex; align-items: center; gap: 8px; }
+body.pdf-main .view-seg, body.pdf-main #margin { display: none; }
+/* 页宽 = 能放下的宽度（最多 820px）× 缩放；放大到超出时在正文区里横向滚动，不压到侧栏下面 */
+body.pdf-main {
+  --margin-w: 0px;
+  --gap: 0px;
+  --gutter: 20px;
+  --pdf-room: calc(100vw - var(--rail-w, 0px) - 2 * var(--gutter) - 24px);
+  --measure: calc(min(820px, var(--pdf-room)) * var(--pdf-zoom));
+}
+body.pdf-main.side-open { --pdf-room: calc(100vw - var(--rail-w, 0px) - var(--reader-reserved) - 2 * var(--gutter) - 24px); }
+body.pdf-main #stage, body.has-rail.side-open.pdf-main #stage {
+  grid-template-columns: var(--gutter) var(--measure) var(--gutter);
+  width: min(calc(var(--measure) + 2 * var(--gutter)), calc(var(--pdf-room) + 2 * var(--gutter)));
+  overflow-x: auto;
+}
+body.pdf-main #paper .pending-pages > .pending:not(.bad):not(:has(.spin, .err)) { display: none; }
+body.pdf-main #paper .orig-page { margin: 0 0 18px; }
+body.pdf-main #paper .orig-page figcaption { display: none; }
+body.pdf-main #paper .orig-page img { border-radius: 2px; box-shadow: 0 0 0 1px var(--rule), 0 6px 20px rgba(15, 23, 42, .08); }
+.pdf-tools .tool-seg button { display: inline-flex; align-items: center; gap: 4px; }
+.pdf-tools .tool-seg svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-tools .pdf-page { display: inline-flex; align-items: center; gap: 4px; font: 500 12.5px var(--ui); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pdf-tools .pdf-page input { width: 3.2em; height: 26px; padding: 0 4px; border: 0; border-radius: 7px; background: var(--btn); color: var(--ink); font: inherit; text-align: center; }
+.pdf-tools .pdf-page input:focus { outline: none; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pdf-tools .pdf-zoom { display: inline-flex; align-items: center; gap: 0; }
+.pdf-tools .pdf-zoom .btn { height: 26px; min-width: 26px; padding: 0 6px; font: 500 12.5px var(--ui); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .pdf-tools .pdf-zoom { display: none; } }
+@media (max-width: 640px) { .pdf-tools .pdf-page { display: none; } }
+body.pv-snipping #paper .pdf-page-surface { cursor: crosshair; }
+body.pv-snipping #paper .pdf-text-layer { pointer-events: none; }
+.pv-snip-hint.soft { border-style: solid; border-width: 1px; border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.pv-snip-hint.soft::after { opacity: .92; }
+#snipbar kbd, #pdfselbar kbd { margin-left: 2px; padding: 0 4px; border-radius: 4px; font: 500 10px/1.5 var(--ui); background: color-mix(in srgb, currentColor 14%, transparent); opacity: .75; }
+
+/* 阅读时改论文信息：顶栏标题可点，正文标题右上角“编辑信息” */
+.bar-title[role="button"] { cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px 0 -2px -6px; transition: background .15s; }
+.bar-title[role="button"]:hover { background: var(--hover, rgba(0,0,0,.05)); }
+.paper-head { position: relative; }
+.paper-head .meta-edit { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); font: 500 12px/1.4 var(--ui); cursor: pointer; opacity: .55; transition: opacity .15s, background .15s; }
+.paper-head:hover .meta-edit, .paper-head .meta-edit:focus-visible { opacity: 1; }
+.paper-head .meta-edit:hover { background: var(--hover, rgba(0,0,0,.05)); color: var(--ink); }
+#readerDlg .dialog:has([data-paper-meta]) { width: min(640px, calc(100vw - 32px)); }
+.paper-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.paper-meta-grid .field.wide { grid-column: 1 / -1; }
+.paper-meta-grid textarea.input { resize: vertical; min-height: 0; font: inherit; line-height: 1.45; }
+[data-paper-meta] .hint { font-size: 12px; color: var(--ink-3); margin: 0; }
+@media (max-width: 560px) { .paper-meta-grid { grid-template-columns: 1fr; } }
+.paper-head:has(.meta-edit) .kicker { padding-right: 86px; }
+
+/* 原页上的划线和笔记（pdf-notes.js）：画在文字层上面但不挡选字，点击按位置判断 */
+.pdf-note-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pdf-hl { position: absolute; display: block; border-radius: 2px; mix-blend-mode: multiply; background: var(--hl-yellow); }
+.pdf-hl.c-green { background: var(--hl-green); } .pdf-hl.c-blue { background: var(--hl-blue); } .pdf-hl.c-pink { background: var(--hl-pink); }
+.pdf-hl.q { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+.pdf-hl.has-note::before { content: ""; position: absolute; left: -7px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--accent); }
+.pdf-hl.flash { animation: pdf-hl-flash 1.2s ease-out; }
+@keyframes pdf-hl-flash { 0%, 40% { outline: 2px solid var(--accent); outline-offset: 1px; } 100% { outline: 2px solid transparent; outline-offset: 1px; } }
+.on-pdf-note, .on-pdf-note .pdf-text-content span { cursor: pointer; }
+#pdfselbar .dots { display: inline-flex; gap: 3px; padding: 0 4px; align-items: center; }
+#pdfselbar .dots button { width: 16px; height: 16px; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+#pdfselbar .dots button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media print { .pdf-hl { mix-blend-mode: normal; } }
+
+/* 原页上的搜索结果（pdf-find.js） */
+.pdf-find-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pdf-find { position: absolute; display: block; border-radius: 2px; background: rgba(255, 200, 0, .35); mix-blend-mode: multiply; }
+.pdf-find.on { background: rgba(255, 140, 0, .55); outline: 2px solid rgba(255, 140, 0, .9); }
+
+/* 原页上的链接（pdf-nav.js）：平时不画，悬停时淡淡标出；点击按位置判断，不挡选字 */
+.pdf-link-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pdf-link { position: absolute; display: block; border-radius: 2px; }
+.pdf-link.hot { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+.on-pdf-link, .on-pdf-link .pdf-text-content span { cursor: pointer; }
+.pdf-at { position: absolute; left: 0; right: 0; height: 2.4em; margin-top: -.4em; pointer-events: none; z-index: 2; border-left: 3px solid transparent; }
+.pdf-at.flash { animation: pdf-at-flash 1.6s ease-out; }
+@keyframes pdf-at-flash { 0%, 50% { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); } 100% { border-left-color: transparent; background: transparent; } }
+.pdf-peek { position: relative; width: min(420px, 70vw); overflow: hidden; margin-top: 6px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.pdf-peek img { position: absolute; max-width: none; height: auto; }
+.pdf-link-url { word-break: break-all; }
+/* 窄屏把“原文 / 译文 / 双语”放回 Aa 面板；直接读 PDF 时没有这几种视图 */
+html body.pdf-main #settings .view-row-narrow { display: none !important; }
