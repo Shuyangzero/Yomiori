@@ -1,0 +1,134 @@
+name: Build desktop releases
+
+# 在 main 上点 Run workflow：三平台打包，打完自动发布成 GitHub Release（标签 v<package.json 版本>）。
+# 同一版本再跑一次会用新包替换那个 Release；想让已装的桌面版收到更新，先改版本号再跑。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+          - name: Linux
+            os: ubuntu-22.04  # 用老系统打包：24.04 上打的 libpython 要新 glibc，22.04 及更老的机器打不开（AppImage 目录测试就挂在这）
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install backend build tools and dependencies
+        run: python -m pip install --upgrade pip pyinstaller .
+      - name: Install JavaScript dependencies
+        run: npm ci
+      - name: Check candidate version
+        run: python -c "import json,tomllib,yomiori; v=json.load(open('package.json'))['version']; assert v == yomiori.__version__ == tomllib.load(open('pyproject.toml','rb'))['project']['version']"
+      - name: Build and package
+        run: npm run dist
+        env:
+          # macOS 包用固定的自签名证书签（scripts/mac_sign.cjs），应用内更新靠它认出是同一个程序
+          MAC_SIGN_P12: ${{ secrets.MAC_SIGN_P12 }}
+          MAC_SIGN_P12_PASSWORD: ${{ secrets.MAC_SIGN_P12_PASSWORD }}
+      - name: Smoke test the frozen backend
+        run: python scripts/smoke_backend.py
+      - name: Check glibc floor of the bundled libpython
+        if: runner.os == 'Linux'
+        shell: bash
+        # 冒烟测试和打包在同一台机器上，查不出"打包机 glibc 比用户新"；1.2.5 就是这样在 22.04 上打不开
+        run: |
+          lib="$(python -c "import sysconfig, os; print(os.path.join(sysconfig.get_config_var('LIBDIR'), sysconfig.get_config_var('LDLIBRARY')))")"
+          need="$(objdump -T "$lib" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+          echo "$lib needs $need"
+          [ "$(printf '%s\n' "$need" GLIBC_2.35 | sort -V | tail -1)" = GLIBC_2.35 ] || { echo "::error::libpython needs $need, newer than Ubuntu 22.04"; exit 1; }
+      - name: Record installer digests
+        env:
+          PLATFORM: ${{ matrix.name }}
+        shell: bash
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          python scripts/release_candidate.py record dist/electron --platform "$PLATFORM" --sha "$GITHUB_SHA" --version "$version"
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yomiori-${{ matrix.name }}
+          # 只要安装包本身；dist/electron 里还有解包后的程序目录（Mac 的 .app 里有上百个文件）
+          path: |
+            dist/electron/candidate.json
+            dist/electron/*.exe
+            dist/electron/*.dmg
+            dist/electron/*.zip
+            dist/electron/*.AppImage
+            dist/electron/*.blockmap
+            dist/electron/latest*.yml
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: yomiori-*
+      - name: Verify package and updater digests
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/candidate-libs" PyYAML==6.0.2
+          PYTHONPATH="$RUNNER_TEMP/candidate-libs" python3 scripts/release_candidate.py verify release-assets --sha "$GITHUB_SHA" --version "$(node -p 'require("./package.json").version')"
+      - name: Publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          tag="v$version"
+          files=()
+          for asset in release-assets/yomiori-*/*; do
+            [[ "${asset##*/}" == candidate.json ]] || files+=("$asset")
+          done
+          # 说明取 CHANGELOG 里这个版本那一节；没有就只写版本和提交
+          awk -v h="## $tag" 'index($0, h) == 1 {on = 1; next} on && /^## / {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Yomiori $version" > "$RUNNER_TEMP/notes.md"
+          printf '\n构建提交：%s\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
+          # 同一版本重跑：旧 Release 和标签都换成这次的提交和安装包
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release delete "$tag" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then  # 只剩标签、没有 Release 的情况
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag"
+          fi
+          gh release create "$tag" "${files[@]}" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Yomiori $version" --notes-file "$RUNNER_TEMP/notes.md" --latest
+
+  invalid-input:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Run this workflow on main.' >&2; exit 1
