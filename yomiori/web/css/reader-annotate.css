@@ -1,0 +1,82 @@
+/* 原页手写（pdf-ink.js）、AI 划重点（smart-marks.js）、写进 Obsidian（export.js） */
+
+/* ---------- 下划线样式的划线：AI 建议的“词句”和收下后的划线 ---------- */
+.pdf-hl.ul { background: transparent !important; border-radius: 0; }
+.pdf-hl.ul::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: #d9a62e; }
+.pdf-hl.ul.c-green::after { background: #4f9a52; } .pdf-hl.ul.c-blue::after { background: #3d82c4; } .pdf-hl.ul.c-pink::after { background: #d0504a; }
+
+/* ---------- AI 建议：虚线框，收下前不算划线 ---------- */
+.pdf-cand-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pdf-hl.cand { opacity: .55; outline: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 0; }
+.pdf-hl.cand.ul { outline: none; opacity: .8; }
+.pdf-hl.cand.ul::after { background-image: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); background-color: transparent; color: #d9a62e; }
+.pdf-hl.cand.ul.c-green::after { color: #4f9a52; } .pdf-hl.cand.ul.c-blue::after { color: #3d82c4; } .pdf-hl.cand.ul.c-pink::after { color: #d0504a; }
+.pdf-hl.cand.flash { opacity: 1; }
+#popover .sm-why { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 300px; }
+
+/* ---------- 笔记面板的“划重点”页 ---------- */
+.np-smart { flex: 1; overflow-y: auto; padding: 12px 18px 60px; }
+.sm-status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin-bottom: 12px; border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule); }
+.sm-status.err { color: #b3423b; }
+.sm-status .grow { flex: 1; }
+.sm-form { display: grid; gap: 10px; margin-bottom: 8px; }
+.sm-field { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.sm-field .seg { justify-self: start; }
+.sm-field .input { width: 100%; }
+.sm-range { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.sm-range .input { width: 70px; }
+.sm-legend { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--surface); font-size: 12px; color: var(--ink-2); }
+.sm-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.sm-legend-row b { font-weight: 500; color: var(--ink-3); min-width: 84px; }
+.sm-chip { display: inline-flex; align-items: center; gap: 5px; }
+.sm-swatch { display: inline-block; width: 16px; height: 10px; border-radius: 2px; background: var(--hl-yellow); }
+.sm-swatch.c-green { background: var(--hl-green); } .sm-swatch.c-blue { background: var(--hl-blue); } .sm-swatch.c-pink { background: var(--hl-pink); }
+.sm-swatch.ul { background: transparent !important; border-bottom: 2px solid #d9a62e; border-radius: 0; height: 8px; }
+.sm-swatch.ul.c-green { border-color: #4f9a52; } .sm-swatch.ul.c-blue { border-color: #3d82c4; } .sm-swatch.ul.c-pink { border-color: #d0504a; }
+.sm-go { display: flex; align-items: center; gap: 10px; }
+.sm-go .hint { flex: 1; font-size: 12px; }
+.sm-go .grow { flex: 1; }
+.sm-head { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; }
+.sm-head .grow { flex: 1; }
+.sm-card { margin: 0 0 10px; padding: 9px 12px; border-radius: 8px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--rule); cursor: pointer; border-left: 3px solid #d9a62e; }
+.sm-card.c-green { border-left-color: #4f9a52; } .sm-card.c-blue { border-left-color: #3d82c4; } .sm-card.c-pink { border-left-color: #d0504a; }
+.sm-card.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sm-lbl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.sm-card .quote { font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.sm-card .sm-why { margin-top: 4px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.sm-card .acts { display: flex; gap: 10px; margin-top: 6px; font-size: 12.5px; }
+.sm-card .acts button { color: var(--accent); }
+.sm-card .acts button + button { color: var(--ink-3); }
+.card .ai-mark { margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 11px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* ---------- 原页手写 ---------- */
+.pdf-ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+.pdf-ink-layer path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-ink-layer path.marker { stroke-linecap: butt; opacity: .38; mix-blend-mode: multiply; }
+body.ink-hidden .pdf-ink-layer { display: none; }
+body.pdf-inking #pageview .pv-page, body.pdf-inking #paper .pdf-page-surface { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+body.pdf-inking .pdf-text-layer { pointer-events: none; }
+.ink-tools { position: fixed; z-index: 60; left: 50%; top: 64px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px;
+  background: var(--bg); box-shadow: 0 0 0 1px var(--rule-2), 0 8px 24px rgba(15, 23, 42, .14); }
+.ink-tools[hidden] { display: none; }
+.ink-tools > button, .ink-tools .seg button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 6px; border-radius: 7px; color: var(--ink-2); }
+.ink-tools button:disabled { opacity: .35; }
+.ink-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ink-tools .seg button.on, .ink-tools > button[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ink-tools .btn.primary { color: #fff; padding: 0 12px; }
+.ink-colors, .ink-sizes { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; }
+.ink-colors button { width: 18px; height: 18px; min-width: 0; padding: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.ink-colors button.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ink-sizes button { width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.ink-sizes button i { display: block; width: var(--w); height: var(--w); border-radius: 50%; background: var(--ink-2); }
+.ink-sizes button.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ink-sep { width: 1px; height: 20px; background: var(--rule); margin: 0 2px; }
+[data-theme="dark"] .pdf-ink-layer path.marker { mix-blend-mode: normal; opacity: .32; }
+@media print { .ink-tools { display: none; } .pdf-ink-layer path.marker { mix-blend-mode: normal; } }
+
+/* ---------- 导出对话框里的 Obsidian ---------- */
+.exp-obsidian { margin: 14px 0 4px; padding: 12px 14px; border-radius: 10px; background: var(--surface); display: grid; gap: 8px; }
+.exp-obsidian-hd { display: grid; gap: 2px; }
+.exp-obsidian-hd .hint, .exp-obsidian .hint { font-size: 12px; margin: 0; }
+.exp-obsidian .field { margin: 0; }
+.exp-obsidian [data-obs-msg]:empty { display: none; }

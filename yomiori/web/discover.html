@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发现论文 · 读织 Yomiori</title>
+<link rel="icon" href="/web/favicon.svg">
+<link rel="stylesheet" href="/web/css/base.css">
+<link rel="stylesheet" href="/web/css/library.css">
+<link rel="stylesheet" href="/web/css/theme-yomiori.css">
+<link rel="stylesheet" href="/web/css/discover.css">
+<script>try{var p=JSON.parse(localStorage.getItem("yomiori-prefs")||"{}");var d=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}</script>
+</head>
+<body class="discover-page">
+<header class="topbar">
+  <a class="brand" href="/" title="回到文献库"><svg class="mark" aria-hidden="true" viewBox="0 0 32 32"><defs><linearGradient id="yomiori-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2631"/><stop offset="1" stop-color="#15131a"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#yomiori-ink)"/><circle cx="22.4" cy="10.4" r="4.6" fill="#d8402f"/><path d="M5.6 15.6h20.8" stroke="#cfa45a" stroke-width="1.7" stroke-linecap="round"/><path d="M11.5 5h9v21.6l-4.5-3.8-4.5 3.8z" fill="#f3ead8"/><path d="M5.6 10.4h20.8M5.6 20.8h20.8" stroke="#cfa45a" stroke-width="1.7" stroke-linecap="round"/></svg><span class="wordmark"><span class="zh">读织</span>Yomiori</span></a>
+  <nav class="dv-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="search" aria-selected="true">检索</button>
+    <button type="button" role="tab" data-tab="daily" aria-selected="false">每日更新<span class="dv-badge" id="pendingBadge" hidden></span></button>
+  </nav>
+  <span class="grow"></span>
+  <button class="btn line" id="browserBtn" title="打开取文浏览器：在里面打开的 PDF 会自动放进文献库">取文浏览器</button>
+  <a class="btn" id="libraryLink" href="/">文献库</a>
+</header>
+
+<main class="dv-main">
+  <section id="tab-search" class="dv-pane">
+    <form class="dv-searchbar" id="searchForm">
+      <input id="dq" type="search" placeholder="关键词、题名、作者；也可以粘贴 DOI 或论文链接" autocomplete="off" autofocus>
+      <button class="btn accent" type="submit">检索</button>
+    </form>
+    <div class="dv-filters">
+      <label>年份 <input id="fromYear" type="number" min="1900" max="2100" placeholder="不限"> – <input id="toYear" type="number" min="1900" max="2100" placeholder="不限"></label>
+      <label>排序 <select id="sort"><option value="relevance">相关度</option><option value="date">最新</option><option value="cited">被引最多</option></select></label>
+      <label class="dv-check"><input type="checkbox" id="oaOnly"> 只看能直接下载 PDF 的</label>
+      <span class="grow"></span>
+      <span class="dv-total" id="total"></span>
+    </div>
+    <ol class="dv-results" id="results"></ol>
+    <div class="dv-more"><button class="btn line" id="moreBtn" hidden>更多结果</button></div>
+    <div class="dv-empty" id="searchEmpty">
+      <p>检索 OpenAlex：期刊、会议论文和 arXiv 预印本都在里面。</p>
+      <p>能直接下载 PDF 的一键入库；下不到的会在取文浏览器里打开出版社页面，登录后点开 PDF，就会自动放进文献库，题名、作者、期刊、DOI、摘要都自动填好。</p>
+    </div>
+  </section>
+
+  <section id="tab-daily" class="dv-pane" hidden>
+    <div class="dv-daily-head">
+      <div>
+        <h2>每日论文更新</h2>
+        <p class="hint" id="dailyStatus"></p>
+      </div>
+      <span class="grow"></span>
+      <label class="dv-hour">每天 <select id="hour"></select> 之后</label>
+      <button class="btn accent" id="runBtn">现在更新</button>
+    </div>
+
+    <div class="dv-cols">
+      <div class="dv-col">
+        <h3>关注的主题 <button class="btn sm line" id="addTopic">添加主题</button></h3>
+        <div id="topics"></div>
+        <details class="dv-key" id="settingsBox">
+          <summary>OpenAlex key</summary>
+          <p class="hint" id="keyHint"></p>
+          <div class="dv-row"><input id="keyInput" type="password" placeholder="粘贴 OpenAlex API key" autocomplete="off"><button class="btn sm line" id="saveKey">保存</button></div>
+        </details>
+      </div>
+      <div class="dv-col">
+        <h3>待取全文 <span class="count" id="pendingCount"></span></h3>
+        <p class="hint">开放获取找不到 PDF 的新论文。点“取全文”在取文浏览器里打开，登录学校或出版社后点开 PDF，就会自动入库。</p>
+        <ul class="dv-pending" id="pending"></ul>
+        <h3>最近入库</h3>
+        <ul class="dv-log" id="log"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<datalist id="categoryList"></datalist>
+<div class="dv-capture" id="capture" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="/web/js/common/i18n.js"></script>
+<script src="/web/js/common/util.js"></script>
+<script src="/web/js/common/presence.js"></script>
+<script src="/web/js/discover/discover.js"></script>
+</body>
+</html>
